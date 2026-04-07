@@ -1,0 +1,35 @@
+# LiveKit configuration for EC2 deployment
+# Uses host networking for proper SIP/RTP handling
+
+port: 7880
+
+rtc:
+  port_range_start: 10000
+  port_range_end: 20000
+  tcp_port: 7881
+  use_external_ip: true
+
+keys:
+  devkey: secret-that-is-at-least-32-characters-long
+
+logging:
+  level: info
+  json: false
+
+room:
+  auto_create: true
+  empty_timeout: 300
+  max_participants: 10
+
+webhook:
+  urls: []
+
+# Enable TURN for external clients behind NAT
+turn:
+  enabled: true
+  domain: 54.198.5.168
+  # Use UDP TURN only (no TLS cert required)
+  udp_port: 3478
+
+redis:
+  address: 127.0.0.1:6379

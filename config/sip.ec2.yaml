@@ -1,0 +1,15 @@
+# LiveKit SIP configuration for EC2 deployment
+# Uses host networking for proper UDP/RTP handling
+
+log_level: info
+api_key: devkey
+api_secret: secret-that-is-at-least-32-characters-long
+ws_url: ws://127.0.0.1:7880
+
+redis:
+  address: 127.0.0.1:6379
+
+sip_port: 5060
+rtp_port_low: 10000
+rtp_port_high: 20000
+use_external_ip: true

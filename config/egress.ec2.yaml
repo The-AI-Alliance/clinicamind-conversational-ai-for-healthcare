@@ -1,0 +1,24 @@
+# Egress config for EC2 deployment
+# Uses localhost since all services run with network_mode: host
+
+api_key: devkey
+api_secret: secret-that-is-at-least-32-characters-long
+ws_url: ws://localhost:7880
+
+redis:
+  address: localhost:6379
+
+health_port: 8080
+prometheus_port: 9091
+
+log_level: info
+
+s3:
+  access_key: minioadmin
+  secret: minioadmin
+  region: us-east-1
+  endpoint: http://localhost:9000
+  bucket: recordings
+  force_path_style: true
+
+temp_dir: /tmp/egress

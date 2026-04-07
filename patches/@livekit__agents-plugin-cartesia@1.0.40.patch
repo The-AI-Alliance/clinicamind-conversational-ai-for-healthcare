@@ -1,0 +1,186 @@
+diff --git a/dist/tts.js b/dist/tts.js
+index cc2e0aebb8c41fb186cb0d76c360bb1552f40655..30c4104853a1b6519880ef9956ca1cd92bbcc439 100644
+--- a/dist/tts.js
++++ b/dist/tts.js
+@@ -42,7 +42,7 @@ class TTS extends tts.TTS {
+         "Cartesia API key is required, whether as an argument or as $CARTESIA_API_KEY"
+       );
+     }
+-    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== "sonic-2-2025-03-07") {
++    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== "sonic-2-2025-03-07" && !this.#opts.model?.startsWith("sonic-3")) {
+       const logger = log();
+       logger.warn(
+         { model: this.#opts.model, speed: this.#opts.speed, emotion: this.#opts.emotion },
+@@ -52,7 +52,7 @@ class TTS extends tts.TTS {
+   }
+   updateOptions(opts) {
+     this.#opts = { ...this.#opts, ...opts };
+-    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== "sonic-2-2025-03-07") {
++    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== "sonic-2-2025-03-07" && !this.#opts.model?.startsWith("sonic-3")) {
+       const logger = log();
+       logger.warn(
+         { model: this.#opts.model, speed: this.#opts.speed, emotion: this.#opts.emotion },
+@@ -148,7 +148,7 @@ class SynthesizeStream extends tts.SynthesizeStream {
+   }
+   updateOptions(opts) {
+     this.#opts = { ...this.#opts, ...opts };
+-    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== "sonic-2-2025-03-07") {
++    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== "sonic-2-2025-03-07" && !this.#opts.model?.startsWith("sonic-3")) {
+       this.#logger.warn(
+         { model: this.#opts.model, speed: this.#opts.speed, emotion: this.#opts.emotion },
+         "speed and emotion controls are only supported for model 'sonic-2-2025-03-07', see https://docs.cartesia.ai/developer-tools/changelog for details"
+@@ -299,17 +299,20 @@ const toCartesiaOptions = (opts) => {
+     voice.mode = "embedding";
+     voice.embedding = opts.voice;
+   }
+-  const voiceControls = {};
+-  if (opts.speed) {
+-    voiceControls.speed = opts.speed;
+-  }
+-  if (opts.emotion) {
+-    voiceControls.emotion = opts.emotion;
+-  }
+-  if (Object.keys(voiceControls).length) {
+-    voice.__experimental_controls = voiceControls;
++  const isSonic3 = opts.model?.startsWith("sonic-3");
++  if (!isSonic3) {
++    const voiceControls = {};
++    if (opts.speed) {
++      voiceControls.speed = opts.speed;
++    }
++    if (opts.emotion) {
++      voiceControls.emotion = opts.emotion;
++    }
++    if (Object.keys(voiceControls).length) {
++      voice.__experimental_controls = voiceControls;
++    }
+   }
+-  return {
++  const result = {
+     model_id: opts.model,
+     voice,
+     output_format: {
+@@ -319,6 +322,19 @@ const toCartesiaOptions = (opts) => {
+     },
+     language: opts.language
+   };
++  if (isSonic3) {
++    const generationConfig = {};
++    if (opts.speed) {
++      generationConfig.speed = opts.speed;
++    }
++    if (opts.emotion && opts.emotion.length > 0) {
++      generationConfig.emotion = Array.isArray(opts.emotion) ? opts.emotion[0] : opts.emotion;
++    }
++    if (Object.keys(generationConfig).length) {
++      result.generation_config = generationConfig;
++    }
++  }
++  return result;
+ };
+ export {
+   ChunkedStream,
+diff --git a/src/tts.ts b/src/tts.ts
+index ac7b86cd7ec8d8658164ece551417edf12af139e..f40417f521d860d6c5d0c5ab8092b313e090a80f 100644
+--- a/src/tts.ts
++++ b/src/tts.ts
+@@ -75,11 +75,12 @@ export class TTS extends tts.TTS {
+       );
+     }
+ 
+-    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== 'sonic-2-2025-03-07') {
++    const isSupportedModel = this.#opts.model === 'sonic-2-2025-03-07' || this.#opts.model?.startsWith('sonic-3');
++    if ((this.#opts.speed || this.#opts.emotion) && !isSupportedModel) {
+       const logger = log();
+       logger.warn(
+         { model: this.#opts.model, speed: this.#opts.speed, emotion: this.#opts.emotion },
+-        "speed and emotion controls are only supported for model 'sonic-2-2025-03-07', see https://docs.cartesia.ai/developer-tools/changelog for details",
++        "speed and emotion controls are only supported for sonic-2-2025-03-07 and sonic-3 models",
+       );
+     }
+   }
+@@ -87,11 +88,12 @@ export class TTS extends tts.TTS {
+   updateOptions(opts: Partial<TTSOptions>) {
+     this.#opts = { ...this.#opts, ...opts };
+ 
+-    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== 'sonic-2-2025-03-07') {
++    const isSupportedModel = this.#opts.model === 'sonic-2-2025-03-07' || this.#opts.model?.startsWith('sonic-3');
++    if ((this.#opts.speed || this.#opts.emotion) && !isSupportedModel) {
+       const logger = log();
+       logger.warn(
+         { model: this.#opts.model, speed: this.#opts.speed, emotion: this.#opts.emotion },
+-        "speed and emotion controls are only supported for model 'sonic-2-2025-03-07', see https://docs.cartesia.ai/developer-tools/changelog for details",
++        "speed and emotion controls are only supported for sonic-2-2025-03-07 and sonic-3 models",
+       );
+     }
+   }
+@@ -206,10 +208,11 @@ export class SynthesizeStream extends tts.SynthesizeStream {
+   updateOptions(opts: Partial<TTSOptions>) {
+     this.#opts = { ...this.#opts, ...opts };
+ 
+-    if ((this.#opts.speed || this.#opts.emotion) && this.#opts.model !== 'sonic-2-2025-03-07') {
++    const isSupportedModel = this.#opts.model === 'sonic-2-2025-03-07' || this.#opts.model?.startsWith('sonic-3');
++    if ((this.#opts.speed || this.#opts.emotion) && !isSupportedModel) {
+       this.#logger.warn(
+         { model: this.#opts.model, speed: this.#opts.speed, emotion: this.#opts.emotion },
+-        "speed and emotion controls are only supported for model 'sonic-2-2025-03-07', see https://docs.cartesia.ai/developer-tools/changelog for details",
++        "speed and emotion controls are only supported for sonic-2-2025-03-07 and sonic-3 models",
+       );
+     }
+   }
+@@ -381,19 +384,23 @@ const toCartesiaOptions = (opts: TTSOptions): { [id: string]: unknown } => {
+     voice.embedding = opts.voice;
+   }
+ 
+-  const voiceControls: { [id: string]: unknown } = {};
+-  if (opts.speed) {
+-    voiceControls.speed = opts.speed;
+-  }
+-  if (opts.emotion) {
+-    voiceControls.emotion = opts.emotion;
+-  }
++  const isSonic3 = opts.model?.startsWith('sonic-3');
+ 
+-  if (Object.keys(voiceControls).length) {
+-    voice.__experimental_controls = voiceControls;
++  if (!isSonic3) {
++    // Sonic 2: speed/emotion via voice.__experimental_controls
++    const voiceControls: { [id: string]: unknown } = {};
++    if (opts.speed) {
++      voiceControls.speed = opts.speed;
++    }
++    if (opts.emotion) {
++      voiceControls.emotion = opts.emotion;
++    }
++    if (Object.keys(voiceControls).length) {
++      voice.__experimental_controls = voiceControls;
++    }
+   }
+ 
+-  return {
++  const result: { [id: string]: unknown } = {
+     model_id: opts.model,
+     voice,
+     output_format: {
+@@ -403,4 +410,21 @@ const toCartesiaOptions = (opts: TTSOptions): { [id: string]: unknown } => {
+     },
+     language: opts.language,
+   };
++
++  if (isSonic3) {
++    // Sonic 3: speed/emotion via generation_config
++    const generationConfig: { [id: string]: unknown } = {};
++    if (opts.speed) {
++      generationConfig.speed = opts.speed;
++    }
++    if (opts.emotion && opts.emotion.length > 0) {
++      // Sonic 3 emotion is a single string, not an array
++      generationConfig.emotion = Array.isArray(opts.emotion) ? opts.emotion[0] : opts.emotion;
++    }
++    if (Object.keys(generationConfig).length) {
++      result.generation_config = generationConfig;
++    }
++  }
++
++  return result;
+ };

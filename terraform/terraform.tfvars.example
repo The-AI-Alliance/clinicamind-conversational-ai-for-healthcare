@@ -1,0 +1,38 @@
+# ClinicaMind Conversational Infrastructure - Terraform Variables
+#
+# Copy this file to terraform.tfvars and fill in your values
+# NEVER commit terraform.tfvars to version control!
+
+# Project Configuration
+project_name = "conversational-infra"
+environment  = "development"
+aws_region   = "us-east-1"
+
+# VPC Configuration
+vpc_cidr            = "10.0.0.0/16"
+public_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24"]
+
+# Security - IMPORTANT: Restrict SSH access to your IP
+ssh_allowed_cidrs = ["YOUR_IP_ADDRESS/32"]  # Replace with your IP
+key_pair_name     = "your-key-pair-name"     # Your EC2 key pair
+
+# EC2 Instance
+agent_instance_type = "t3.medium"  # t3.large recommended for production
+
+# API Keys (sensitive - use environment variables or Terraform Cloud)
+# These can also be set via environment variables:
+# TF_VAR_deepgram_api_key, TF_VAR_cartesia_api_key, etc.
+deepgram_api_key   = "your-deepgram-api-key"
+cartesia_api_key   = "your-cartesia-api-key"
+groq_api_key       = "your-groq-api-key"
+livekit_api_key    = "devkey"
+livekit_api_secret = "devsecret"
+
+# LiveKit Configuration
+livekit_url                  = "ws://localhost:7880"  # localhost for agent on same instance
+cartesia_voice_id            = "f9836c6e-a0bd-460e-9d3c-f7299fa60f94"
+livekit_sip_trunk_id         = ""  # Fill in after SIP setup
+livekit_sip_dispatch_rule_id = ""  # Fill in after SIP setup
+
+# S3 Configuration
+recordings_bucket = "clinicamind-voice-recordings"

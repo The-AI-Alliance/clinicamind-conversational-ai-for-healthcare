@@ -1,0 +1,132 @@
+services:
+  livekit:
+    image: livekit/livekit-server:v1.7
+    container_name: livekit
+    command: --config /etc/livekit.yaml --dev
+    restart: unless-stopped
+    depends_on:
+      - redis
+    ports:
+      - "7880:7880"  # HTTP
+      - "7881:7881"  # WebRTC TCP
+      - "7882:7882/udp"  # WebRTC UDP
+      # SIP handled by livekit-sip container on port 5061
+    volumes:
+      - ./config/livekit.yaml:/etc/livekit.yaml:ro
+    environment:
+      - "LIVEKIT_KEYS=devkey: devsecret"
+    networks:
+      - conversational
+
+  livekit-sip:
+    image: livekit/sip:latest
+    container_name: livekit-sip
+    restart: unless-stopped
+    depends_on:
+      - livekit
+      - redis
+    volumes:
+      - ./config/sip.yaml:/sip/config.yaml:ro
+    ports:
+      - "5061:5060/udp"
+      - "5061:5060/tcp"
+    networks:
+      - conversational
+
+  livekit-egress:
+    image: livekit/egress:latest
+    container_name: livekit-egress
+    restart: unless-stopped
+    depends_on:
+      - livekit
+      - redis
+    environment:
+      - EGRESS_CONFIG_FILE=/etc/egress.yaml
+    volumes:
+      - ./config/egress.yaml:/etc/egress.yaml:ro
+      - /tmp/egress:/tmp/egress
+    cap_add:
+      - SYS_ADMIN
+    networks:
+      - conversational
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - conversational
+
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    environment:
+      - MONGO_INITDB_DATABASE=clinicamind
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - conversational
+
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - conversational
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 minioadmin minioadmin;
+      mc mb -p local/recordings;
+      mc anonymous set download local/recordings;
+      exit 0;
+      "
+    networks:
+      - conversational
+
+networks:
+  conversational:
+    driver: bridge
+
+volumes:
+  redis-data:
+  mongodb-data:
+  minio-data:

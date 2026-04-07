@@ -1,0 +1,10 @@
+version: "3"
+agent:
+  authtoken: 2w6WFOn9dEcdfUH6SW6NyIaYuJw_4pBAwAi5qda9h236ZD9Bs
+tunnels:
+  voice-server:
+    proto: http
+    addr: 9090
+  livekit-sip:
+    proto: tcp
+    addr: 5061

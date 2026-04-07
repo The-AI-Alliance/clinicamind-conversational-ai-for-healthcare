@@ -1,0 +1,10 @@
+log_level: debug
+api_key: devkey
+api_secret: devsecret
+ws_url: ws://livekit:7880
+
+redis:
+  address: redis:6379
+
+sip_port: 5060
+use_external_ip: true

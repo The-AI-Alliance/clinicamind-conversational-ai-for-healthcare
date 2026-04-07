@@ -1,0 +1,102 @@
+{
+  "name": "@clinicamind/conversational-infra",
+  "version": "0.2.0",
+  "description": "LiveKit-based conversational AI voice infrastructure for HIPAA-compliant healthcare communications",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch workers/agent-supervisor.ts dev",
+    "start": "node dist/workers/agent-supervisor.js start",
+    "agent:livekit": "node dist/workers/livekit-agent.js start",
+    "agent:livekit:dev": "tsx workers/livekit-agent.ts dev",
+    "agent:supervised": "tsx workers/agent-supervisor.ts start",
+    "agent:supervised:dev": "tsx watch workers/agent-supervisor.ts dev",
+    "agent:deploy": "./scripts/deploy-agent-to-ec2.sh",
+    "batch:start": "tsx workers/batch-processor.ts",
+    "batch:start:dev": "tsx watch workers/batch-processor.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "lint": "eslint src --ext .ts",
+    "lint:fix": "eslint src --ext .ts --fix",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "test:components": "tsx scripts/test-components.ts",
+    "simulate": "tsx scripts/simulate-conversation.ts",
+    "setup:sip": "tsx scripts/setup-sip.ts",
+    "sip:check": "tsx scripts/ensure-sip-config.ts",
+    "sip:setup": "tsx scripts/setup-livekit-sip.ts",
+    "ec2:setup": "./scripts/setup-ec2.sh",
+    "ec2:sync": "./scripts/deploy-ec2.sh sync",
+    "ec2:start": "./scripts/deploy-ec2.sh start",
+    "ec2:stop": "./scripts/deploy-ec2.sh stop",
+    "ec2:logs": "./scripts/deploy-ec2.sh logs",
+    "ec2:ssh": "./scripts/deploy-ec2.sh ssh",
+    "ec2:status": "./scripts/deploy-ec2.sh status"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.71.2",
+    "@aws-sdk/client-s3": "^3.600.0",
+    "@aws-sdk/s3-request-presigner": "^3.975.0",
+    "@cartesia/cartesia-js": "^2.2.9",
+    "@deepgram/sdk": "^4.11.3",
+    "@livekit/agents": "^1.0.40",
+    "@livekit/agents-plugin-cartesia": "^1.0.40",
+    "@livekit/agents-plugin-deepgram": "^1.0.40",
+    "@livekit/agents-plugin-livekit": "^1.0.40",
+    "@livekit/agents-plugin-openai": "^1.0.40",
+    "@livekit/agents-plugin-rime": "^1.0.40",
+    "@livekit/agents-plugin-silero": "^1.0.40",
+    "@livekit/noise-cancellation-node": "^0.1.9",
+    "@livekit/protocol": "^1.44.0",
+    "@livekit/rtc-node": "^0.13.24",
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.211.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.54.0",
+    "@opentelemetry/resources": "^1.28.0",
+    "@opentelemetry/sdk-trace-node": "^1.28.0",
+    "@opentelemetry/semantic-conventions": "^1.28.0",
+    "dotenv": "^17.2.3",
+    "groq-sdk": "^0.37.0",
+    "ioredis": "^5.4.0",
+    "langfuse": "^3.38.6",
+    "livekit-server-sdk": "^2.15.0",
+    "mongoose": "^9.1.5",
+    "pino": "^10.3.0",
+    "pino-pretty": "^13.1.3",
+    "prom-client": "^15.1.0",
+    "ws": "^8.19.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.10",
+    "@types/ws": "^8.18.1",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@vitest/coverage-v8": "^4.0.18",
+    "eslint": "^9.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.0.18"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@9.0.0",
+  "pnpm": {
+    "patchedDependencies": {
+      "@livekit/agents-plugin-cartesia@1.0.40": "patches/@livekit__agents-plugin-cartesia@1.0.40.patch"
+    }
+  }
+}

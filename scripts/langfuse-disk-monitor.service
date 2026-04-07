@@ -1,0 +1,12 @@
+[Unit]
+Description=Langfuse Disk Monitor
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/ec2-user/langfuse-disk-monitor.sh
+User=ec2-user
+EnvironmentFile=/etc/langfuse-disk-monitor.env
+
+# Allow running sudo for Docker commands
+PermissionsStartOnly=true
